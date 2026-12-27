@@ -33,13 +33,19 @@ const pages=async <T>(read:(after:string)=>Promise<{nodes:T[],pageInfo:{hasNextP
   }
 };
 const page="pageInfo{hasNextPage endCursor}";
-type LabRepo={fullPath:string;visibility:string;languages:{name:string}[];repository:{rootRef:string}|null};
+type LabRepo={path_with_namespace:string;visibility:string;default_branch:string;empty_repo:boolean};
 const gitlab=async()=>{
-  const projects=await pages<LabRepo>(async after=>(await lab(`{user(username:"ksuryaremanan"){namespace{projects(first:100,after:${after}){${page} nodes{fullPath visibility languages{name} repository{rootRef}}}}}}`)).user.namespace.projects);
+  const projects:LabRepo[]=[];
+  for(let n=1;;n++){
+    const path="users/ksuryaremanan/projects?visibility=public&per_page=100&page="+n;
+    const list=process.env.LOCAL_GLAB==="1"?await $`glab api ${path}`.quiet().json():await request("https://gitlab.com/api/v4/"+path);
+    projects.push(...list);
+    if(list.length<100)break;
+  }
   const output:Project[]=[];
   for(const p of projects){
-    if(p.visibility!=="public"||!p.repository?.rootRef)continue;
-    const repo=async(fields:string)=>(await lab(`{project(fullPath:${JSON.stringify(p.fullPath)}){repository{${fields}}}}`)).project.repository;
+    if(p.visibility!=="public"||p.empty_repo||!p.default_branch)continue;
+    const repo=async(fields:string)=>(await lab(`{project(fullPath:${JSON.stringify(p.path_with_namespace)}){repository{${fields}}}}`)).project.repository;
     const tree:{path:string}[]=[];
     const dirs=[""];
     while(dirs.length){
@@ -62,11 +68,11 @@ const gitlab=async()=>{
       const blobs=(await repo(`blobs(paths:${JSON.stringify(batch)}){nodes{path rawTextBlob}}`)).blobs.nodes;
       for(const path of batch){
         const text=blobs.find((b:{path:string})=>b.path===path)?.rawTextBlob;
-        if(typeof text!=="string")throw Error("Missing manifest: "+p.fullPath+"/"+path);
+        if(typeof text!=="string")throw Error("Missing manifest: "+p.path_with_namespace+"/"+path);
         files.set(path,text);
       }
     }
-    output.push({host:"GitLab",name:p.fullPath,languages:p.languages.map(l=>l.name),files});
+    output.push({host:"GitLab",name:p.path_with_namespace,languages:(await lab(`{project(fullPath:${JSON.stringify(p.path_with_namespace)}){languages{name}}}`)).project.languages.map((l:{name:string})=>l.name),files});
   }
   return output;
 };
