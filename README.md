@@ -1,5 +1,5 @@
 # Surya Remanan · Forward Deployed AI Engineer
 
-![GitHub contribution heatmap and technical stack across interface, serving, inference and operations](./dashboard.svg)
+[![LeetCode problems solved by difficulty, 28-day submission activity and project skills](./dashboard.svg)](https://leetcode.com/u/ksuryaremanan/)
 
 My previous projects are on [GitLab](https://gitlab.com/ksuryaremanan).
