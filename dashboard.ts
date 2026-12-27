@@ -1,6 +1,7 @@
 import { $ } from "bun";
 
-const query = `query { user(login:"trustnotensor-wq") { contributionsCollection {
+const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Kolkata"}).format(new Date());
+const query = `query { user(login:"trustnotensor-wq") { contributionsCollection(to:"${today}T23:59:59+05:30") {
   contributionCalendar { weeks { contributionDays { date contributionCount } } }
 } } }`;
 const response = await $`gh api graphql -f query=${query}`.json();
@@ -41,7 +42,7 @@ const stack = [
 }).join("");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="730" viewBox="0 0 960 730" font-family="DejaVu Sans Mono,Menlo,monospace">
 <title>GitHub activity and AI engineering stack</title>
-<desc>${total} contributions across ${active} active days in the last 26 calendar weeks. Updated ${days.at(-1)!.date}.</desc>
+<desc>${total} contributions across ${active} active day${active===1?"":"s"} in the last 26 calendar weeks. Updated ${days.at(-1)!.date}.</desc>
 ${rect(0,0,960,730,"#0b1321",18)}
 ${mesh}
 ${label(34,47,"@trustnotensor-wq",20,mint,700)}
