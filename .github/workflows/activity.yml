@@ -1,0 +1,28 @@
+name: Refresh activity
+on:
+  schedule:
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: profile-activity
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - run: bun dashboard.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Update the chart only if it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- dashboard.svg; then exit 0; fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/dashboard.svg" \
+            -f message="Refresh GitHub activity" -f sha="$(git rev-parse HEAD:dashboard.svg)" \
+            -f content="$(base64 -w0 dashboard.svg)" --jq .commit.sha
